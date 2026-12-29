@@ -1,3 +1,69 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Keeps the look the app had before HeroUI 3 */
+.dark {
+  --background: #000000;
+  --accent: #006fee;
+  --success: #17c964;
+  --success-foreground: #000000;
+  --warning: #f5a524;
+  --warning-foreground: #000000;
+  --danger: #f31260;
+  --field-radius: 12px;
+}
+
+@layer components {
+  .card {
+    @apply gap-0 overflow-hidden rounded-2xl p-0 shadow-none;
+  }
+
+  .card__header {
+    @apply w-full flex-row items-center p-3;
+  }
+
+  .card__content {
+    @apply gap-0 overflow-y-auto p-3;
+  }
+
+  .button {
+    @apply rounded-xl;
+  }
+
+  .button--sm {
+    @apply rounded-lg;
+  }
+
+  .button--tertiary {
+    --button-fg: var(--default-foreground);
+  }
+
+  .table__row .table__cell {
+    @apply border-b-0 py-1.5;
+  }
+
+  .papers .table__row:nth-child(even) .table__cell {
+    @apply bg-default/60;
+  }
+
+  .checkbox {
+    --accent: var(--success);
+    --accent-hover: var(--success);
+    --accent-foreground: #000000;
+    --color-accent: var(--success);
+    --color-accent-hover: var(--success);
+    --color-accent-foreground: #000000;
+  }
+
+  .checkbox:not([data-selected="true"]) .checkbox__control {
+    @apply border border-muted bg-transparent;
+  }
+
+  .checkbox-group [data-slot="checkbox"] {
+    @apply mt-0;
+  }
+
+  .tooltip {
+    @apply max-w-xl text-sm;
+  }
+}

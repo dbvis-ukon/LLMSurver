@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import tailwindcss from "@tailwindcss/vite";
 import * as path from "path";
 
 // https://vitejs.dev/config/
@@ -24,9 +25,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@styles": path.resolve(__dirname, "src/styles"),
-      "@components": path.resolve(__dirname, "src/components"),
+      "@styles": path.resolve(import.meta.dirname, "src/styles"),
+      "@components": path.resolve(import.meta.dirname, "src/components"),
     },
   },
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
 });

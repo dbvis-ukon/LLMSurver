@@ -1,17 +1,10 @@
 
-import {
-  Table,
-  TableHeader,
-  TableColumn,
-  TableBody,
-  TableRow,
-  TableCell,
-  Tooltip,
-  Chip,
-} from "@heroui/react";
+import { Chip, Table } from "@heroui/react";
 import { FaTriangleExclamation} from "react-icons/fa6";
 import { useEffect, useState } from "react";
 import * as Types from "Types";
+
+import { Tip } from "@components/ui";
 
 interface Props {
   papers: Types.Paper[];
@@ -73,13 +66,13 @@ export default function Papers({ papers }: Props) {
           if (resp !== undefined) val = resp.classification;
         }
         return (
-          <Tooltip
-            showArrow={true}
+          <Tip
+            wrap
             content={resp !== undefined ? resp.answer : ""}
             isDisabled={resp === undefined}
           >
             <Chip
-              variant="solid"
+              variant="primary"
               color={
                 val === 1
                   ? "success"
@@ -100,7 +93,7 @@ export default function Papers({ papers }: Props) {
                     ? "error"
                     : "default"}
             </Chip>
-          </Tooltip>
+          </Tip>
         );
       }
       // DOI is linked to the paper website
@@ -118,30 +111,30 @@ export default function Papers({ papers }: Props) {
       // When hovering the title, the abstract can be viewed
       else if (col == "document_title") {
         return (
-          <Tooltip
-            showArrow={true}
+          <Tip
+            wrap
             content={
               <div className="px-1 py-2">
-                <div className="text-small font-bold">Abstract</div>
-                <div className="text-tiny">{paper.abstract.trim() == '' ? 'WARNING: No abstract supplied, classification will not work properly': paper.abstract}</div>
+                <div className="text-sm font-bold">Abstract</div>
+                <div className="text-xs">{paper.abstract.trim() == '' ? 'WARNING: No abstract supplied, classification will not work properly': paper.abstract}</div>
               </div>
             }
           >
             <span>{paper.document_title}{paper.abstract.trim() == '' ?  <FaTriangleExclamation style={{marginLeft: "5px", color: "#e7c445", display: 'inline', verticalAlign: 'top'}} /> : <></>}</span>
-          </Tooltip>
+          </Tip>
         );
       }
       return <>{(paper as any)[col]}</>;
     };
 
     const rows = papers.map((paper, id) => (
-      <TableRow key={id}>
+      <Table.Row key={id} id={id}>
         {columns.map((col, col_id) => (
-          <TableCell key={"paper" + id + "," + col_id} style={paper.abstract.trim() == '' ? {background: '#362c00'} : {}}>
+          <Table.Cell key={"paper" + id + "," + col_id} style={paper.abstract.trim() == '' ? {background: '#362c00'} : {}}>
             {getCellValue(paper, col)}
-          </TableCell>
+          </Table.Cell>
         ))}
-      </TableRow>
+      </Table.Row>
     ));
 
     setTableRows(rows);
@@ -149,18 +142,14 @@ export default function Papers({ papers }: Props) {
 
   return papers.length > 0 && tableColumns.length > 1 ? (
     <div style={{ overflowY: "auto", flexGrow: 1, height: "100%" }}>
-      <Table
-        isStriped 
-        aria-label="Papers Classification Table"
-        style={{
-          height: "auto",
-          minWidth: "100%",
-        }}
-      >
-        <TableHeader>
+      <Table variant="secondary">
+        <Table.Content aria-label="Papers Classification Table" className="papers">
+        <Table.Header>
           {tableColumns.map((key, id) => (
-            <TableColumn
+            <Table.Column
               key={"column" + id}
+              id={"column" + id}
+              isRowHeader={id === 0}
               style={
                 models.includes(key)
                   ? { writingMode: "vertical-rl", textAlign: "center" }
@@ -170,19 +159,20 @@ export default function Papers({ papers }: Props) {
               }
             >
               {models.includes(key) ? (
-                <Tooltip showArrow={true} content={key}>
+                <Tip wrap content={key}>
                   <span className="llmLabel">{key}</span>
-                </Tooltip>
+                </Tip>
               ) : (
                 key
                   .split("_")
                   .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
                   .join(" ")
               )}
-            </TableColumn>
+            </Table.Column>
           ))}
-        </TableHeader>
-        <TableBody>{tableRows}</TableBody>
+        </Table.Header>
+        <Table.Body>{tableRows}</Table.Body>
+        </Table.Content>
       </Table>
     </div>
   ) : (

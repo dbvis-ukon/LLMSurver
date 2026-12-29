@@ -1,16 +1,4 @@
-import {
-  Button,
-  Dropdown,
-  DropdownItem,
-  DropdownMenu,
-  DropdownTrigger,
-  Input,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
-  Tooltip,
-} from "@heroui/react";
+import { Button, Dropdown, Input } from "@heroui/react";
 import { useState } from "react";
 import {
   FaCirclePlus,
@@ -20,6 +8,8 @@ import {
   FaRegTrashCan
 } from "react-icons/fa6";
 import * as Types from "Types";
+
+import { Dialog, Tip } from "@components/ui";
 
 import { setModelToDB, getParametersFromDB, deleteModelFromDB } from "../../helpers/db";
 
@@ -120,185 +110,167 @@ export default function Setup({
     }
   }
 
+  const isExisting = selected.model_id > 0;
+  const isIncomplete =
+    selected.host.length === 0 ||
+    (isExisting ? selected.name : newModel).length === 0;
+
   return (
-    <Modal
-      className="dark text-foreground bg-background border"
+    <Dialog
+      className="w-[64rem]"
       isOpen={showModal}
-      onOpenChange={onClose}
-      size="5xl"
-      scrollBehavior="inside"
-    >
-      <ModalContent>
-        <ModalHeader>
+      onClose={onClose}
+      title={
+        <>
           <span style={{marginRight: '0.5em'}}>Select a model: </span>
-          <Dropdown showArrow>
-            <DropdownTrigger>
-              <Button>{selected.model_id == -1 ? 'New unnamed model' : selected.name}</Button>
-            </DropdownTrigger>
-            <DropdownMenu
-              aria-label="models"
-              onAction={(key) => handleSwitch(Number(key))}
-            >
-              {[none, ...models].map((model) => (
-                <DropdownItem key={model.model_id}>{model.name}</DropdownItem>
-              ))}
-            </DropdownMenu>
-          </Dropdown>
-        </ModalHeader>
-        <ModalBody>
-          <Input
-            classNames={{
-              inputWrapper: "px-0 pl-3",
-            }}
-            placeholder="Host"
-            variant="bordered"
-            value={selected.host}
-            onChange={(e) =>
-              setSelected((prev) => ({ ...prev, host: e.target.value }))
-            }
-          />
-          {selected.model_id > 0 ? (
-            <Tooltip
-              showArrow={true}
-              content="Can't change model name, create new model"
-            >
-              <span>
-                <Input
-                  isDisabled
-                  classNames={{
-                    inputWrapper: "px-0 pl-3",
-                  }}
-                  placeholder="Model"
-                  variant="bordered"
-                  value={selected.name}
-                />
-              </span>
-            </Tooltip>
-          ) : (
-            <Input
-              classNames={{
-                inputWrapper: "px-0 pl-3",
-              }}
-              placeholder="Model"
-              variant="bordered"
-              value={newModel}
-              onChange={(e) => setNewModel(e.target.value)}
-            />
-          )}
-          <Input
-            classNames={{
-              inputWrapper: "px-0 pl-3",
-            }}
-            placeholder="Key"
-            variant="bordered"
-            value={selected.key}
-            onChange={(e) =>
-              setSelected((prev) => ({ ...prev, key: e.target.value }))
-            }
-          />
-          {parameters.map((para, i) => (
-            <div key={i} className="flex w-full gap-0">
-              <Input
-                classNames={{
-                  inputWrapper: "px-0 pl-3 rounded-r-none",
-                }}
-                placeholder="Parameter"
-                variant="bordered"
-                value={para.name}
-                onChange={(e) =>
-                  setParameters((prev) =>
-                    prev.map((p, index) =>
-                      index === i ? { ...p, name: e.target.value } : p
-                    )
-                  )
-                }
-              />
-              <Input
-                classNames={{
-                  inputWrapper: "px-0 pl-3 rounded-l-none",
-                }}
-                placeholder="Value"
-                variant="bordered"
-                value={para.value}
-                onChange={(e) =>
-                  setParameters((prev) =>
-                    prev.map((p, index) =>
-                      index === i ? { ...p, value: e.target.value } : p
-                    )
-                  )
-                }
-              />
-            </div>
-          ))}
-          <div className="flex w-full gap-4">
-            <Tooltip showArrow={true} content="Add Parameter">
-              <Button
-                isIconOnly
-                onPress={() =>
-                  setParameters((prev) => [...prev, { name: "", value: "" }])
-                }
+          <Dropdown>
+            <Button variant="tertiary">{selected.model_id == -1 ? 'New unnamed model' : selected.name}</Button>
+            <Dropdown.Popover>
+              <Dropdown.Menu
+                aria-label="models"
+                onAction={(key) => handleSwitch(Number(key))}
               >
-                <FaCirclePlus />
-              </Button>
-            </Tooltip>
-            <Tooltip showArrow={true} content="Remove Parameter">
-              <span>
-                <Button
-                  isDisabled={parameters.length === 0}
-                  isIconOnly
-                  onPress={() => setParameters((prev) => prev.slice(0, -1))}
-                >
-                  <FaCircleMinus />
-                </Button>
-              </span>
-            </Tooltip>
-            <Tooltip
-              showArrow={true}
-              content={
-                selected.host.length === 0 ||
-                  (selected.model_id > 0 && selected.name.length === 0) ||
-                  (selected.model_id <= 0 && newModel.length === 0)
-                  ? "Must set host and model name"
-                  : selected.model_id > 0
-                    ? "Update Model"
-                    : "Save as new Model"
+                {[none, ...models].map((model) => (
+                  <Dropdown.Item key={model.model_id} id={model.model_id} textValue={model.name}>
+                    {model.name}
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 pt-2">
+        <Input
+          aria-label="Host"
+          placeholder="Host"
+          fullWidth
+          variant="secondary"
+          value={selected.host}
+          onChange={(e) =>
+            setSelected((prev) => ({ ...prev, host: e.target.value }))
+          }
+        />
+        <Tip
+          wrap
+          isDisabled={!isExisting}
+          content="Can't change model name, create new model"
+        >
+          <Input
+            aria-label="Model"
+            placeholder="Model"
+            fullWidth
+            variant="secondary"
+            disabled={isExisting}
+            value={isExisting ? selected.name : newModel}
+            onChange={(e) => setNewModel(e.target.value)}
+          />
+        </Tip>
+        <Input
+          aria-label="Key"
+          placeholder="Key"
+          fullWidth
+          variant="secondary"
+          value={selected.key}
+          onChange={(e) =>
+            setSelected((prev) => ({ ...prev, key: e.target.value }))
+          }
+        />
+        {parameters.map((para, i) => (
+          <div key={i} className="flex w-full gap-px">
+            <Input
+              aria-label="Parameter"
+              className="rounded-r-none"
+              placeholder="Parameter"
+              fullWidth
+              variant="secondary"
+              value={para.name}
+              onChange={(e) =>
+                setParameters((prev) =>
+                  prev.map((p, index) =>
+                    index === i ? { ...p, name: e.target.value } : p
+                  )
+                )
+              }
+            />
+            <Input
+              aria-label="Value"
+              className="rounded-l-none"
+              placeholder="Value"
+              fullWidth
+              variant="secondary"
+              value={para.value}
+              onChange={(e) =>
+                setParameters((prev) =>
+                  prev.map((p, index) =>
+                    index === i ? { ...p, value: e.target.value } : p
+                  )
+                )
+              }
+            />
+          </div>
+        ))}
+        <div className="flex w-full gap-4">
+          <Tip content="Add Parameter">
+            <Button
+              isIconOnly
+              variant="tertiary"
+              aria-label="Add Parameter"
+              onPress={() =>
+                setParameters((prev) => [...prev, { name: "", value: "" }])
               }
             >
-              <span>
-                <Button
-                  isDisabled={
-                    selected.host.length === 0 ||
-                    (selected.model_id > 0 && selected.name.length === 0) ||
-                    (selected.model_id <= 0 && newModel.length === 0)
-                  }
-                  isIconOnly
-                  onPress={handleSubmit}
-                >
-                  {selected.model_id > 0 ? (
-                    <FaFloppyDisk />
-                  ) : (
-                    <FaFileCirclePlus />
-                  )}
-                </Button>
-              </span>
-            </Tooltip>
-            <Tooltip
-              showArrow={true}
-              content={selected.model_id > 0 ? "Delete Model" : "No existing model selected"}
+              <FaCirclePlus />
+            </Button>
+          </Tip>
+          <Tip wrap content="Remove Parameter">
+            <Button
+              isDisabled={parameters.length === 0}
+              isIconOnly
+              variant="tertiary"
+              aria-label="Remove Parameter"
+              onPress={() => setParameters((prev) => prev.slice(0, -1))}
             >
-              <span>
-                <Button
-                  isDisabled={selected.model_id < 0}
-                  isIconOnly
-                  onPress={handleDelete}
-                >
-                    <FaRegTrashCan />
-                </Button>
-              </span>
-            </Tooltip>
-          </div>
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+              <FaCircleMinus />
+            </Button>
+          </Tip>
+          <Tip
+            wrap
+            content={
+              isIncomplete
+                ? "Must set host and model name"
+                : isExisting
+                  ? "Update Model"
+                  : "Save as new Model"
+            }
+          >
+            <Button
+              isDisabled={isIncomplete}
+              isIconOnly
+              variant="tertiary"
+              aria-label="Save Model"
+              onPress={handleSubmit}
+            >
+              {isExisting ? <FaFloppyDisk /> : <FaFileCirclePlus />}
+            </Button>
+          </Tip>
+          <Tip
+            wrap
+            content={isExisting ? "Delete Model" : "No existing model selected"}
+          >
+            <Button
+              isDisabled={!isExisting}
+              isIconOnly
+              variant="tertiary"
+              aria-label="Delete Model"
+              onPress={handleDelete}
+            >
+              <FaRegTrashCan />
+            </Button>
+          </Tip>
+        </div>
+      </div>
+    </Dialog>
   );
 }

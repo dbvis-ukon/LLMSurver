@@ -1,15 +1,7 @@
 import "@styles/index.css";
 import { useEffect, useState } from "react";
-import { Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  Button,
-  Card,
-  CardBody,
-  Image
-} from "@heroui/react";
+import { Button, Card } from "@heroui/react";
+import { Dialog } from "@components/ui";
 
 
 type Slide = {
@@ -136,28 +128,46 @@ export default function OnboardingModal() {
   const currentSlide = defaultSlides[index];
 
   return (
-    <Modal 
-        className="dark text-foreground bg-background"
+    <Dialog
+        className="w-[64rem]"
         isOpen={isOpen}
-        onOpenChange={() => setOpenState(!isOpen)}
-        size="5xl"
-        backdrop="blur">
-    <ModalContent>
-      <ModalHeader>
-        <h2>Welcome to LLMSurver!</h2>
-      </ModalHeader>
-      <ModalBody>
-        <Card shadow="sm" radius="lg" className="mb-6">
-            <CardBody className="flex items-center justify-center p-4">
+        onClose={() => setOpenState(false)}
+        backdrop="blur"
+        title="Welcome to LLMSurver!"
+        footer={
+        <div className="flex w-full items-center justify-between">
+            {/* Left controls: Skip or Back */}
+            <div className="flex gap-2">
+                <Button variant="ghost" onPress={hidePermanently} aria-label="Skip">
+                  Do not show again
+                </Button>
+            </div>
+
+            {/* Right controls: Continue / Finish */}
+            <div className="flex gap-2">
+              {!isFirst && (
+                <Button variant="ghost" onPress={prev} aria-label="Back">
+                  Back
+                </Button>
+              )}
+              <Button onPress={handleContinue} aria-label={isLast ? "Finish" : "Continue"}>
+                {isLast ? "Get Started" : "Continue"}
+              </Button>
+            </div>
+          </div>
+        }
+    >
+        <Card className="mb-6">
+            <Card.Content className="flex items-center justify-center p-4">
               {/* Use a fixed aspect for smoother layout; swap images freely */}
               <div className="relative w-full max-w-[520px] aspect-[16/9]">
-                <Image
+                <img
                   src={currentSlide.imageSrc}
                   alt={currentSlide.imageAlt ?? currentSlide.title}
-                  className="object-contain"
+                  className="mx-auto max-h-full object-contain"
                 />
               </div>
-            </CardBody>
+            </Card.Content>
           </Card>
 
           {/* Title & description */}
@@ -165,7 +175,7 @@ export default function OnboardingModal() {
             <h2 className="text-2xl font-semibold tracking-tight">
               {currentSlide.title}
             </h2>
-            <p className="text-default-500 max-w-[50rem] mx-auto" dangerouslySetInnerHTML={{__html: currentSlide.description}}>
+            <p className="text-muted max-w-[50rem] mx-auto" dangerouslySetInnerHTML={{__html: currentSlide.description}}>
             </p>
           </div>
 
@@ -180,38 +190,13 @@ export default function OnboardingModal() {
                   onClick={() => setIndex(i)}
                   className={[
                     "h-2.5 rounded-full transition-all",
-                    active ? "w-6 bg-primary" : "w-2.5 bg-default-300/70 hover:bg-default-400",
+                    active ? "w-6 bg-accent" : "w-2.5 bg-surface-tertiary hover:bg-muted",
                   ].join(" ")}
                 />
               );
             })}
           </div>
-        
-      </ModalBody>
-      <ModalFooter>
-        <div className="flex w-full items-center justify-between">
-            {/* Left controls: Skip or Back */}
-            <div className="flex gap-2">
-                <Button variant="light" onPress={hidePermanently} aria-label="Skip">
-                  Do not show again
-                </Button>
-            </div>
-
-            {/* Right controls: Continue / Finish */}
-            <div className="flex gap-2">
-              {!isFirst && (
-                <Button variant="light" onPress={prev} aria-label="Back">
-                  Back
-                </Button>
-              )}
-              <Button color="primary" onPress={handleContinue} aria-label={isLast ? "Finish" : "Continue"}>
-                {isLast ? "Get Started" : "Continue"}
-              </Button>
-            </div>
-          </div>
-      </ModalFooter>
-      </ModalContent>
-    </Modal>
+    </Dialog>
   );
 }
 

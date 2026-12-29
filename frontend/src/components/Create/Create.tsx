@@ -3,22 +3,14 @@ import { useEffect, useState, useRef } from "react";
 import {
   Button,
   Card,
-  CardBody,
-  CardHeader,
-  Checkbox,
   CheckboxGroup,
   Input,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
-  Spacer,
-  Textarea,
-  Tooltip,
-  Progress,
+  ProgressBar,
+  TextArea,
 } from "@heroui/react";
 import { FaPenToSquare, FaArrowRotateLeft} from "react-icons/fa6";
 import Setup from "./Setup";
+import { Check, Dialog, Tip } from "@components/ui";
 import * as Types from "Types";
 
 import { classifyViaLLM } from "../../helpers/llm";
@@ -55,7 +47,8 @@ export default function Create({
   const [runName, setRunName] = useState("");
   const [err, setErr] = useState("");
   const [runProgress, setRunProgress] = useState(0);
-  const runOngoingRef = useRef(false);
+  // Each run gets its own token, so cancelling one never affects another
+  const activeRun = useRef({ cancelled: false });
   const alreadyClassified = useRef(0);
   const classificationTarget = useRef(0);
 
@@ -74,10 +67,6 @@ export default function Create({
     setRunName(currentRun.run_id === -1 ? "" : currentRun.alias);
   }, [currentRun]);
 
-  useEffect(() => {
-    runOngoingRef.current = ongoing;
-  }, [ongoing]);
-
   async function getModels() {
     try {
 
@@ -90,6 +79,7 @@ export default function Create({
 
   function handleCancel() {
     console.log("Canceled run");
+    activeRun.current.cancelled = true;
     setOngoing(false);
   }
 
@@ -117,7 +107,8 @@ export default function Create({
       alreadyClassified.current = 0;
       setRunProgress(0);
       setOngoing(true);
-      runOngoingRef.current = true;
+      const runToken = { cancelled: false };
+      activeRun.current = runToken;
 
       try {
         const result = await setRunToDB({
@@ -127,14 +118,16 @@ export default function Create({
           })
         
         if (result.run) {
-          // Wait for ALL models to finish before calling getRuns
+          // Select the new run right away, its results are loaded once ongoing is cleared
+          getRuns(result.run);
+          // Wait for ALL models to finish
           await Promise.all(
             selected.map((name) =>
-              classifyPapers(result.run, ids, name, prompt, sample)
+              classifyPapers(result.run, ids, name, prompt, runToken, sample)
             )
           );
-          setOngoing(false); // <-- moved here, single source of truth
-          getRuns(result.run);
+          // A cancelled run must not end a run that was started after it
+          if (!runToken.cancelled) setOngoing(false);
         }
       } catch (error) {
         console.error(error);
@@ -147,11 +140,12 @@ export default function Create({
     paperIds: number[],
     model: string,
     prompt: string,
+    runToken: { cancelled: boolean },
     sample: boolean = false
   ) {
     let currIdx = 0;
     while (
-      runOngoingRef.current &&
+      !runToken.cancelled &&
       currIdx < (sample ? sampleLength : paperIds.length)
     ) {
       try {
@@ -161,6 +155,8 @@ export default function Create({
             paper_id: paperIds[currIdx],
             run_id: runId,
           })
+        // The late answer is stored in the DB, but must not touch the current view
+        if (runToken.cancelled) break;
         alreadyClassified.current += 1;
         // Updates progression bar
         setRunProgress(
@@ -202,16 +198,13 @@ export default function Create({
       currIdx += 1;
     }
 
-    // if (alreadyClassified.current >= classificationTarget.current) setOngoing(false);
-    // setOngoing(false) is now handled in handleSubmit after Promise.all resolves
-
     console.log("Done for " + model);
   }
 
   return (
     <>
       <Card style={{ flex: "1 1 70%", height: "100%" }}>
-        <CardHeader className="cardheader">
+        <Card.Header className="cardheader">
           <div
             style={{
               flex: "1 1",
@@ -221,51 +214,52 @@ export default function Create({
             }}
           >
             <div>
-              <Tooltip showArrow={true} content="LLM-Surver - An automatic structured literature review creation tool filtering a paper corpus using LLMs while runing entirely in your browser.">
+              <Tip content="LLM-Surver - An automatic structured literature review creation tool filtering a paper corpus using LLMs while runing entirely in your browser.">
                 <span className="text-lg">LLMSurver</span>
-              </Tooltip>
+              </Tip>
                <span> - Prompt Definition</span>
                <span className="text-gray-300" style={{ marginLeft: "0.5em", fontSize: "8pt"}}>
             Prompt will automatically be appended with: "Below is the title and abstract. You must only answer with INCLUDE
             or DISCARD and a 2-sentence reason of why."
               </span>
                </div>
-            <Tooltip showArrow={true} content="Reset to default prompt template">
+            <Tip content="Reset to default prompt template">
               <Button
                 style={{ marginTop: "7px" }}
                 size="sm"
                 isIconOnly
-                onClick={() => updatePrompt(defaultPrompt)}
+                variant="tertiary"
+                aria-label="Reset prompt"
+                onPress={() => updatePrompt(defaultPrompt)}
               >
                 <FaArrowRotateLeft />
               </Button>
-            </Tooltip>
+            </Tip>
           </div>
           
-          </CardHeader>
-        <CardBody
+          </Card.Header>
+        <Card.Content
           style={{
             overflowY: "hidden",
           }}
         >
-          <Textarea
+          <TextArea
+            aria-label="Prompt"
             disabled={ongoing || currentRun.run_id >= 0}
-            key="textarea"
-            variant="faded"
+            fullWidth
+            variant="secondary"
             placeholder="Insert your prompt here..."
-            classNames={{
-              input: "max-h-[100%]",
-            }}
-            style={{ fontSize: "10pt", padding: "5px", height: "auto" }}
+            className="h-full resize-none disabled:opacity-100"
+            style={{ fontSize: "10pt" }}
             value={prompt}
             onChange={(e) => updatePrompt(e.target.value)}
           />
-        </CardBody>
+        </Card.Content>
       </Card>
 
       {/* Checklist Module */}
       <Card style={{ flex: "1 1 20%", height: "100%" }}>
-        <CardHeader className="cardheader">
+        <Card.Header className="cardheader">
           <div
             style={{
               flex: "1 1",
@@ -275,124 +269,118 @@ export default function Create({
             }}
           >
             <span>LLM Selection</span>
-            <Tooltip showArrow={true} content="Add/Edit LLMs">
+            <Tip content="Add/Edit LLMs">
               <Button
                 isDisabled={ongoing}
                 style={{ marginTop: "7px" }}
                 size="sm"
                 isIconOnly
+                variant="tertiary"
+                aria-label="Add/Edit LLMs"
                 onPress={() => setShowModal("LLMs")}
               >
                 <FaPenToSquare />
               </Button>
-            </Tooltip>
+            </Tip>
           </div>
-        </CardHeader>
-        <CardBody
+        </Card.Header>
+        <Card.Content
           style={{ display: "flex", flexDirection: "column", height: "100%" }}
         >
           <div style={{ maxHeight: "150px", overflowY: "scroll", flexGrow: 1 }}>
             <CheckboxGroup
+              aria-label="LLMs"
               isDisabled={ongoing}
-              orientation="horizontal"
+              className="flex-row flex-wrap gap-x-3 gap-y-2"
               value={selected}
-              onValueChange={setSelected}
+              onChange={setSelected}
             >
-              {models.map((item, index) => (
-                <Checkbox
-                  size="sm"
-                  value={item.name}
-                  color="success"
-                  key={index}
-                >
+              {models.map((item) => (
+                <Check value={item.name} key={item.name}>
                   {item.name}
-                </Checkbox>
+                </Check>
               ))}
             </CheckboxGroup>
             {models.length > 0 && (
-              <Checkbox
-                isDisabled={ongoing}
-                className="mt-1"
-                size="md"
-                color="success"
-                isSelected={selected.length === models.length}
-                onValueChange={(set) =>
-                  setSelected(set ? models.map((model) => model.name) : [])
-                }
-              >
-                All
-              </Checkbox>
+              <div className="mt-2">
+                <Check
+                  isDisabled={ongoing}
+                  isSelected={selected.length === models.length}
+                  onChange={(set) =>
+                    setSelected(set ? models.map((model) => model.name) : [])
+                  }
+                >
+                  All
+                </Check>
+              </div>
             )}
           </div>
 
           {/* Run Name and Control Buttons */}
-          <Spacer y={1} />
           {ongoing && (
-            <>
-              <Progress
-                aria-label="Classifying..."
-                className="max-w-md"
-                color="primary"
-                showValueLabel={true}
-                size="md"
-                value={runProgress}
-              />
-              <Spacer y={1} />
-            </>
+            <ProgressBar
+              aria-label="Classifying..."
+              className="max-w-md mt-1"
+              value={runProgress}
+            >
+              <ProgressBar.Output />
+              <ProgressBar.Track>
+                <ProgressBar.Fill />
+              </ProgressBar.Track>
+            </ProgressBar>
           )}
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
+              gap: "8px",
               marginTop: "10px",
             }}
           >
             {!ongoing && (
               <>
                 <Input
+                  aria-label="Run Name"
                   placeholder="Run Name"
                   fullWidth
-                  style={{ backgroundColor: "inherit", color: "white" }}
+                  variant="secondary"
+                  className="min-w-0"
                   value={runName}
                   onChange={(e) => setRunName(e.target.value)}
                 />
-                <Spacer x={2} />
-                <Tooltip
-                  hidden={currentRun.run_id < 0}
-                  showArrow={true}
+                <Tip
+                  wrap
+                  isDisabled={currentRun.run_id < 0}
                   content="Select 'New Run...' run to start!"
                 >
-                  <span>
-                    <Button
-                      isDisabled={currentRun.run_id >= 0}
-                      onPress={() => handleSubmit(true)}
-                    >
-                      Sample
-                    </Button>
-                  </span>
-                </Tooltip>
-                <Spacer x={2} />
-                <Tooltip
-                  hidden={currentRun.run_id < 0}
-                  showArrow={true}
+                  <Button
+                    variant="tertiary"
+                    isDisabled={currentRun.run_id >= 0}
+                    onPress={() => handleSubmit(true)}
+                  >
+                    Sample
+                  </Button>
+                </Tip>
+                <Tip
+                  wrap
+                  isDisabled={currentRun.run_id < 0}
                   content="Select 'New Run...' run to start!"
                 >
-                  <span>
-                    <Button
-                      isDisabled={currentRun.run_id >= 0}
-                      onPress={() => handleSubmit()}
-                    >
-                      Start Run
-                    </Button>
-                  </span>
-                </Tooltip>
+                  <Button
+                    variant="tertiary"
+                    isDisabled={currentRun.run_id >= 0}
+                    onPress={() => handleSubmit()}
+                  >
+                    Start Run
+                  </Button>
+                </Tip>
               </>
             )}
             {ongoing && (
-              <Button onPress={() => handleCancel()}>Cancel Run</Button>
+              <Button variant="tertiary" onPress={() => handleCancel()}>Cancel Run</Button>
             )}
           </div>
-        </CardBody>
+        </Card.Content>
       </Card>
       <Setup
         onClose={() => setShowModal("")}
@@ -400,20 +388,14 @@ export default function Create({
         models={models}
         getModels={getModels}
       ></Setup>
-      <Modal
-        className="dark text-danger"
-        classNames={{
-          closeButton: "text-danger",
-        }}
+      <Dialog
+        className="w-[28rem] text-danger"
         isOpen={showModal === "error"}
-        onOpenChange={() => setShowModal("")}
-        scrollBehavior="inside"
+        onClose={() => setShowModal("")}
+        title="Error!"
       >
-        <ModalContent>
-          <ModalHeader>Error!</ModalHeader>
-          <ModalBody>{err}</ModalBody>
-        </ModalContent>
-      </Modal>
+        {err}
+      </Dialog>
     </>
   );
 }

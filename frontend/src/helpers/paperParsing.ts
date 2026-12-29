@@ -10,28 +10,13 @@ import '@citation-js/plugin-doi';
 import { storePapersInDB } from "./db";
 
 
-/** Normalize a BibTeX author list to "First Last, First2 Last2" */
-function normalizeAuthors(auth?: string): string {
-  if (!auth) return 'No authors available';
-  // citation-js already understands BibTeX name forms; but we also accept raw strings
-  // Split on ' and ' that are not within braces
-  const parts = auth.split(/\s+and\s+/i).map(s => s.trim()).filter(Boolean);
-  const normalized = parts.map(name => {
-    const segments = name.split(',').map(s => s.trim());
-    if (segments.length === 1) return segments[0];
-    if (segments.length === 2) return `${segments[1]} ${segments[0]}`.trim();
-    if (segments.length === 3) return `${segments[2]} ${segments[0]} ${segments[1]}`.trim();
-    return name;
-  });
-  return normalized.join(', ');
-}
-
+/** Format the author list of citation-js as "First Last, First2 Last2" */
 function formatAuthorsFromCite(authors: any[]): string {
   if (!Array.isArray(authors) || authors.length === 0) return 'No authors available';
   const names = authors.map(a => {
-    const given = (a.given || '').trim();
-    const family = (a.family || '').trim();
-    return [given, family].filter(Boolean).join(' ').trim();
+    // Particles are parts like "van der", organizations only have a literal name
+    const parts = [a.given, a['dropping-particle'], a['non-dropping-particle'], a.family, a.suffix];
+    return parts.map(p => (p || '').trim()).filter(Boolean).join(' ') || (a.literal || '').trim();
   }).filter(Boolean);
   return names.length ? names.join(', ') : 'No authors available';
 }
@@ -45,7 +30,7 @@ export async function parseCiteToPapers(cite: Cite): Promise<Types.PaperDB[]> {
       year: (item.issued?.['date-parts']?.[0]?.[0] || item.year || '') + '',
       abstract: item.abstract || '',
       doi: item.DOI || item.doi || '',
-      authors: normalizeAuthors(formatAuthorsFromCite(item.author)),
+      authors: formatAuthorsFromCite(item.author),
       //bibtex: JSON.stringify(item)
     };
     return entry;

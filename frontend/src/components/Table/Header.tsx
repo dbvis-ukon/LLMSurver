@@ -2,22 +2,13 @@
 
 import * as Types from "Types";
 
-import {
-  Button,
-  Input,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
-  Spacer,
-  Textarea,
-  Tooltip,
-} from "@heroui/react";
+import { Button, SearchField, TextArea } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 import { FaFileDownload, FaFileUpload, FaUpload } from "react-icons/fa";
 import { FaCircleCheck, FaShuffle } from "react-icons/fa6";
 
 
+import { Dialog, Tip } from "@components/ui";
 import { insertPapersFromDOIOrBibtex } from "../../helpers/paperParsing";
 import { exportPapersLocally } from "../../helpers/export";
 
@@ -155,47 +146,52 @@ export default function Header({
         >
           Paper Corpus
         </span>
-        <Input
+        <SearchField
+          aria-label="Search"
           className="w-10/12"
-          isClearable
-          size="sm"
-          variant="bordered"
+          fullWidth
+          variant="secondary"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onClear={() => setSearch("")}
-          placeholder="Search"
+          onChange={setSearch}
           isDisabled={ongoing}
-        />
+        >
+          <SearchField.Group className="h-8">
+            <SearchField.Input placeholder="Search" />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
         <div
           style={{
             display: "flex",
             flexDirection: "row",
+            gap: "8px",
             marginTop: "0px",
           }}
         >
-          <Tooltip showArrow={true} content="Import Text">
+          <Tip content="Import Text">
             <Button
               isDisabled={ongoing}
               size="sm"
               isIconOnly
+              variant="tertiary"
               aria-label="Text"
               onPress={() => setShowModal("text")}
             >
               <FaUpload />
             </Button>
-          </Tooltip>
-          <Spacer x={2} />
-          <Tooltip showArrow={true} content="Import BibTex-File">
+          </Tip>
+          <Tip content="Import BibTex-File">
             <Button
               isDisabled={ongoing}
               size="sm"
               isIconOnly
+              variant="tertiary"
               aria-label="File"
               onPress={() => fileInputRef.current?.click()}
             >
               <FaFileUpload />
             </Button>
-          </Tooltip>
+          </Tip>
           <input
             type="file"
             style={{
@@ -209,79 +205,70 @@ export default function Header({
             }
             ref={fileInputRef}
           />
-          <Spacer x={2} />
-          <Tooltip showArrow={true} content="Export Results">
+          <Tip content="Export Results">
             <Button
               isDisabled={ongoing}
               size="sm"
               isIconOnly
+              variant="tertiary"
               aria-label="Export"
               onPress={exportPapers}
             >
               <FaFileDownload />
             </Button>
-          </Tooltip>
-          <Spacer x={2} />
-          <Tooltip showArrow={true} content="Shuffle Papers">
+          </Tip>
+          <Tip content="Shuffle Papers">
             <Button
               isDisabled={ongoing}
               size="sm"
               isIconOnly
+              variant="tertiary"
               aria-label="Shuffle"
               onPress={shufflePapers}
             >
               <FaShuffle />
             </Button>
-          </Tooltip>
+          </Tip>
         </div>
       </div>
-      <Modal
-        className="dark text-foreground bg-background border"
-        size="3xl"
+      <Dialog
+        className="w-[48rem]"
         isOpen={showModal === "text"}
-        onOpenChange={() => setShowModal("")}
+        onClose={() => setShowModal("")}
+        title="Add DOI or BibTeX"
       >
-        <ModalContent>
-          <ModalHeader>Add DOI or BibTeX</ModalHeader>
-          <ModalBody>
-            <Textarea
-              key="textarea"
-              variant="faded"
-              placeholder="Insert either (a) a list of DOIs (one per line) or (b) bibtex code..."
-              classNames={{
-                base: "max-h-[80%]",
-                input: "max-h-[100%]",
-              }}
-              style={{ fontSize: "10pt", padding: "10px" }}
-              value={manual}
-              onChange={(e) => setManual(e.target.value)}
-            />
-            <Tooltip showArrow={true} content="Submit Text">
-              <Button
-                isDisabled={manual.length === 0}
-                isIconOnly
-                onPress={() => handleSubmit("manual")}
-              >
-                <FaCircleCheck />
-              </Button>
-            </Tooltip>
-          </ModalBody>
-        </ModalContent>
-      </Modal>
-      <Modal
-        className="dark text-danger"
-        classNames={{
-          closeButton: "text-danger",
-        }}
+        <div className="flex flex-col gap-3 pt-2">
+          <TextArea
+            aria-label="DOIs or BibTeX"
+            fullWidth
+            variant="secondary"
+            rows={6}
+            placeholder="Insert either (a) a list of DOIs (one per line) or (b) bibtex code..."
+            style={{ fontSize: "10pt", padding: "10px" }}
+            value={manual}
+            onChange={(e) => setManual(e.target.value)}
+          />
+          <Tip content="Submit Text">
+            <Button
+              isDisabled={manual.length === 0}
+              isIconOnly
+              variant="tertiary"
+              aria-label="Submit Text"
+              onPress={() => handleSubmit("manual")}
+            >
+              <FaCircleCheck />
+            </Button>
+          </Tip>
+        </div>
+      </Dialog>
+      <Dialog
+        className="w-[28rem] text-danger"
         isOpen={showModal === "error"}
-        onOpenChange={() => setShowModal("")}
-        scrollBehavior="inside"
+        onClose={() => setShowModal("")}
+        title="Error!"
       >
-        <ModalContent>
-          <ModalHeader>Error!</ModalHeader>
-          <ModalBody>{err}</ModalBody>
-        </ModalContent>
-      </Modal>
+        {err}
+      </Dialog>
     </>
   );
 }

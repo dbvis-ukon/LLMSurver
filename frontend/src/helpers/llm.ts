@@ -72,10 +72,12 @@ export async function classifyViaLLM(input: { model: string; prompt: string; pap
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     // Support both OpenAI and some compatible providers
-    const msg = json?.choices?.[0]?.message?.content || json?.choices?.[0]?.message || '';
+    const message = json?.choices?.[0]?.message;
+    const msg = typeof message === 'string' ? message : message?.content;
     answer = stripThinkTags(String(msg ?? ''));
     console.log(answer);
     classification = classifyFromAnswer(answer);
+    if (answer.trim() === '') answer = 'The LLM returned an empty answer';
   } catch (e: any) {
     answer = String(e?.message || e || 'LLM error');
     classification = 3;

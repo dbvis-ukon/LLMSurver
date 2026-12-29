@@ -3,29 +3,20 @@ import "@styles/index.css";
 import * as Types from "Types";
 import { useEffect, useState } from "react";
 import {
-  Card,
-  Button,
   Badge,
-  Checkbox,
-  Table,
-  TableHeader,
-  TableColumn,
-  TableBody,
-  TableRow,
-  TableCell,
-  CardBody,
-  CardHeader,
+  Button,
+  Card,
   CheckboxGroup,
-  Listbox,
-  ListboxItem,
-  Divider,
-  Tooltip,
+  ListBox,
+  Separator,
+  Table,
 } from "@heroui/react";
 import { FaRegTrashCan, FaCircleInfo } from "react-icons/fa6";
 import Create from "@components/Create/Create";
 import Graph from "@components/Statistics/Graph";
 import Header from "@components/Table/Header";
 import Papers from "@components/Table/Papers";
+import { Check, Tip } from "@components/ui";
 import OnboardingModal from "@components/OnboardingModal";
 import { ONBOARDING_OPEN_EVENT} from "@components/OnboardingModal";
 
@@ -257,7 +248,7 @@ export default function App() {
         }}
       >
         <Card style={{ flex: "1 1 70%", height: "100%" }}>
-          <CardHeader>
+          <Card.Header>
             <Header
               ongoing={runOngoing}
               papers={papers}
@@ -266,8 +257,8 @@ export default function App() {
               setSearchedPapers={setSearchedPapers}
               currentRun={run}
             ></Header>
-          </CardHeader>
-          <CardBody
+          </Card.Header>
+          <Card.Content
             style={{
               marginTop: "-15px",
               display: "flex",
@@ -276,7 +267,7 @@ export default function App() {
             }}
           >
             <Papers papers={searchedPapers}></Papers>
-          </CardBody>
+          </Card.Content>
         </Card>
 
         <div
@@ -289,8 +280,8 @@ export default function App() {
           }}
         >
           <Card style={{ flex: "1 1", height: "50%" }}>
-            <CardHeader className="cardheader">Consensus</CardHeader>
-            <CardBody
+            <Card.Header className="cardheader">Consensus</Card.Header>
+            <Card.Content
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -306,24 +297,26 @@ export default function App() {
               >
                 {papers.length > 0 && run.run_id !== -1 && (
                   <CheckboxGroup
+                    aria-label="Consensus"
+                    className="gap-2"
                     value={consensus}
-                    onValueChange={setConsensus}
+                    onChange={setConsensus}
                     isInvalid={consensus.length === 0}
                   >
                     {runModels.map((model, i) => (
-                      <Checkbox color="success" value={model} key={i}>
+                      <Check value={model} key={i}>
                         {model}
-                      </Checkbox>
+                      </Check>
                     ))}
                   </CheckboxGroup>
                 ) || <span>No runs selected</span>}
               </div>
-            </CardBody>
+            </Card.Content>
           </Card>
 
           <Card style={{ flex: "1 1", height: "40%" }}>
-            <CardHeader className="cardheader">Statistics</CardHeader>
-            <CardBody
+            <Card.Header className="cardheader">Statistics</Card.Header>
+            <Card.Content
               style={{
                 display: "flex",
                 flexDirection: "column",
@@ -336,19 +329,13 @@ export default function App() {
                   flexGrow: 1,
                 }}
               >
-                <Table
-                  classNames={{
-                    wrapper: "overflow-hidden, p-0 !important, py-4",
-                  }}
-                  style={{ marginTop: "-10px" }}
-                  hideHeader
-                  aria-label="Example static collection table"
-                >
-                  <TableHeader>
-                    <TableColumn>Statistic</TableColumn>
-                    <TableColumn>Value</TableColumn>
-                  </TableHeader>
-                  <TableBody>
+                <Table variant="secondary">
+                  <Table.Content aria-label="Statistics">
+                  <Table.Header className="sr-only">
+                    <Table.Column isRowHeader>Statistic</Table.Column>
+                    <Table.Column>Value</Table.Column>
+                  </Table.Header>
+                  <Table.Body>
                     {[
                       ...Object.entries(statistic).filter(
                         ([key]) => key !== "includedBy"
@@ -360,21 +347,22 @@ export default function App() {
                         ])
                         : []),
                     ].map(([key, value]) => (
-                      <TableRow key={key}>
-                        <TableCell>
+                      <Table.Row key={key} id={String(key)}>
+                        <Table.Cell>
                           {String(key).charAt(0).toUpperCase() +
                             String(key).slice(1)}
                           :
-                        </TableCell>
-                        <TableCell style={{ color: "#3bcefb" }}>
+                        </Table.Cell>
+                        <Table.Cell style={{ color: "#3bcefb" }}>
                           {value}
-                        </TableCell>
-                      </TableRow>
+                        </Table.Cell>
+                      </Table.Row>
                     ))}
-                  </TableBody>
+                  </Table.Body>
+                  </Table.Content>
                 </Table>
               </div>
-            </CardBody>
+            </Card.Content>
           </Card>
         </div>
       </div>
@@ -396,7 +384,7 @@ export default function App() {
             gap: "20px",
           }}
         >
-          <CardBody style={{ flex: 3, overflowY: "hidden" }}>
+          <Card.Content style={{ flex: 3, overflowY: "hidden" }}>
             <h3 className="title">Classification Distribution</h3>
             <div
               style={{
@@ -416,12 +404,12 @@ export default function App() {
                 ></Graph>
               )}
             </div>
-          </CardBody>
-          <Divider
+          </Card.Content>
+          <Separator
             style={{ height: "calc(100% - 20px)", marginTop: "10px" }}
             orientation="vertical"
           />
-          <CardBody style={{ flex: 3, overflowY: "hidden" }}>
+          <Card.Content style={{ flex: 3, overflowY: "hidden" }}>
             <h3 className="title">LLM Agreement</h3>
             <div
               style={{
@@ -441,15 +429,15 @@ export default function App() {
                 ></Graph>
               )}
             </div>
-          </CardBody>
-          <Divider
+          </Card.Content>
+          <Separator
             style={{ height: "calc(100% - 20px)", marginTop: "10px" }}
             orientation="vertical"
           />
 
 
 
-          <CardBody style={{ flex: 1, paddingLeft: 0, display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+          <Card.Content style={{ flex: 1, paddingLeft: 0, display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
             <div className="cardheader" style={{ flex: "none" }}>
               <div
                 style={{
@@ -457,20 +445,22 @@ export default function App() {
                   justifyContent: "space-between",
                 }}
               >
-                <Badge color="default" content={runs.length-1} size="md" placement="top-right" shape="rectangle">
+                <Badge.Anchor>
                   <div style={{marginRight: "10px"}}>Runs</div>
-                </Badge>
-                <Tooltip showArrow={true} content="Delete selected run">
+                  <Badge size="sm">{runs.length-1}</Badge>
+                </Badge.Anchor>
+                <Tip wrap content="Delete selected run">
                   <Button
                     isDisabled={run.run_id <= 0}
                     size="sm"
                     isIconOnly
+                    variant="tertiary"
                     aria-label="Delete"
                     onPress={deleteRun}
                   >
                     <FaRegTrashCan />
                   </Button>
-                </Tooltip>
+                </Tip>
               </div>
             </div>
 
@@ -482,43 +472,43 @@ export default function App() {
                   overflowY: "auto",
                   minHeight: 0,
                 }}
-                className="border-small px-1 py-2 rounded-small border-default-200 dark:border-default-100"
+                className="border border-border rounded-lg px-1 py-2"
               >
-                <Listbox
+                <ListBox
                   aria-label="Runs"
                   selectionMode="single"
-                  onAction={(id) =>
-                    setRun(runs.find((r) => r.run_id === Number(id)) || EmptyRun)
-                  }
-                  classNames={{
-                    base: "h-full max-w-xs",
-                    list: "overflow-auto h-full",
+                  disallowEmptySelection
+                  selectedKeys={[run.run_id]}
+                  disabledKeys={runOngoing ? runs.map((r) => r.run_id) : []}
+                  onSelectionChange={(keys) => {
+                    const id = Number([...keys][0]);
+                    setRun(runs.find((r) => r.run_id === id) || EmptyRun);
                   }}
                 >
-                  {runs.map((item) => (
-                    <ListboxItem
-                      key={item.run_id}
-                      style={{ maxHeight: "40px" }}
-                      className={
-                        item.run_id === run.run_id
-                          ? "bg-default text-default-foreground"
-                          : ""
-                      }
-                      isDisabled={runOngoing}
-                    >
-                      {(item.type === 1 ? "Sample: " : "") +
-                        item.alias
-                          .split("_")
-                          .map(
-                            (word) => word.charAt(0).toUpperCase() + word.slice(1)
-                          )
-                          .join(" ")}
-                    </ListboxItem>
-                  ))}
-                </Listbox>
+                  {runs.map((item) => {
+                    const name =
+                      (item.type === 1 ? "Sample: " : "") +
+                      item.alias
+                        .split("_")
+                        .map(
+                          (word) => word.charAt(0).toUpperCase() + word.slice(1)
+                        )
+                        .join(" ");
+                    return (
+                      <ListBox.Item
+                        key={item.run_id}
+                        id={item.run_id}
+                        textValue={name}
+                        className="rounded-lg data-[selected=true]:bg-default"
+                      >
+                        {name}
+                      </ListBox.Item>
+                    );
+                  })}
+                </ListBox>
               </div>
             </div>
-          </CardBody>
+          </Card.Content>
 
         </Card>
       </div>
@@ -531,7 +521,7 @@ export default function App() {
         </div>
       </footer>
       <OnboardingModal></OnboardingModal>
-      <Tooltip showArrow={true} content="Help">
+      <Tip wrap content="Help">
       <div style={{
                     cursor: "pointer",
                     height: "24px",
@@ -543,7 +533,7 @@ export default function App() {
                 }}>
                   <FaCircleInfo size="25px" onClick={() => window.dispatchEvent(new Event(ONBOARDING_OPEN_EVENT))} />
                 </div>
-      </Tooltip>
+      </Tip>
     </div>
   );
 }
